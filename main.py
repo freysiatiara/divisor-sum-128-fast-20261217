@@ -52,6 +52,7 @@ def _is_prime(n):
     return True
 
 
+
 def _brent(n):
     """Return a nontrivial factor of composite n (Pollard-Brent)."""
     gcd = math.gcd
