@@ -9,12 +9,18 @@ with the deterministic Miller-Rabin base set for < 2^64 (base 2
 first, so most composites are rejected after one modular
 exponentiation), and split remaining composites with Pollard-Brent
 (batch gcd every 256 steps, deterministic start derived from n).
+
+Formulation notes: the primorial-gcd screen strips every prime
+factor up to 47 in one gcd, deterministic Miller-Rabin then settles
+primality for the remaining cofactor, and Brent batching (256 steps
+per gcd) splits whatever composite is left.
 """
 import glob
 import math
 import os
 import sys
 
+# --- Constants: small primes, their primorial, MR bases ---
 _SMALL = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47)
 _PRIMORIAL = 1
 for _p in _SMALL:
@@ -53,6 +59,7 @@ def _is_prime(n):
 
 
 
+# --- Factorisation core: Pollard-Brent splitter and sigma ---
 def _brent(n):
     """Return a nontrivial factor of composite n (Pollard-Brent)."""
     gcd = math.gcd
@@ -72,8 +79,8 @@ def _brent(n):
             k = 0
             while k < r and g == 1:
                 ys = y
-                lim = 256 if r - k > 256 else r - k
-                for _ in range(lim):
+                batch_limit = 256 if r - k > 256 else r - k
+                for _ in range(batch_limit):
                     y = (y * y + c) % n
                     q = q * (x - y) % n
                 g = gcd(q, n)
